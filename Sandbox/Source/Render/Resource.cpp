@@ -18,5 +18,15 @@ namespace MK::Render
       {
          GLCHECK( glDeleteTextures( 1, &a_Handle ) );
       }
+
+      void DeleteBuffer( const Handle a_Handle ) noexcept
+      {
+         GLCHECK( glDeleteBuffers( 1, &a_Handle ) );
+      }
+
+      void DeleteVAO( const Handle a_Handle ) noexcept
+      {
+         GLCHECK( glDeleteVertexArrays( 1, &a_Handle ) );
+      }
    }
 }

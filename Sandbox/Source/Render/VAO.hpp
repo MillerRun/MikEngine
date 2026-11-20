@@ -2,6 +2,7 @@
 
 #include <glad/glad.h>
 #include "Buffer.hpp"
+#include "Resource.hpp"
 
 class VAO
 {
@@ -17,8 +18,8 @@ public:
    );
    void Bind();
    void Unbind();
-   void Delete();
+   [[nodiscard]] auto Get() const noexcept -> MK::Render::Handle;
 
 private:
-   GLuint m_iID = 0;
+   MK::Render::VAOHandle m_Handle;
 };

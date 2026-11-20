@@ -4,7 +4,9 @@
 
 VAO::VAO()
 {
-   GLCHECK( glGenVertexArrays( 1, &m_iID ) );
+   GLuint iID{};
+   GLCHECK( glGenVertexArrays( 1, &iID ) );
+   m_Handle = MK::Render::VAOHandle{ iID };
 }
 
 void VAO::LinkAttribute( VertexBuffer& a_VBO
@@ -22,7 +24,7 @@ void VAO::LinkAttribute( VertexBuffer& a_VBO
 
 void VAO::Bind()
 {
-   GLCHECK( glBindVertexArray( m_iID ) );
+   GLCHECK( glBindVertexArray( this->Get() ) );
 }
 
 void VAO::Unbind()
@@ -30,7 +32,7 @@ void VAO::Unbind()
    GLCHECK( glBindVertexArray( 0 ) );
 }
 
-void VAO::Delete()
+auto VAO::Get() const noexcept -> MK::Render::Handle
 {
-   GLCHECK( glDeleteVertexArrays( 1, &m_iID ) );
+   return m_Handle.Get();
 }

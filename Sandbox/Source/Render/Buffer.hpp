@@ -5,6 +5,7 @@
 
 #include "Common.hpp"
 #include "Vertex.hpp"
+#include "Resource.hpp"
 
 enum class EBufferType : int
 {
@@ -18,15 +19,19 @@ class Buffer
 public:
    explicit Buffer( const std::vector<TDataType>& a_aData, bool a_bDynamic = false )
    {
-      GLCHECK( glGenBuffers( 1, &m_iID ) );
-      GLCHECK( glBindBuffer( GetBufferTarget(), m_iID ) );
+      GLuint iID{};
+      GLCHECK( glGenBuffers( 1, &iID ) );
+      m_Handle = MK::Render::BufferHandle{ iID };
+      GLCHECK( glBindBuffer( GetBufferTarget(), this->Get() ) );
       GLCHECK( glBufferData( GetBufferTarget(), a_aData.size() * sizeof( TDataType ), a_aData.data(), a_bDynamic ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW));
    }
 
    void Bind();
    void Unbind();
-   void Delete();
-   [[nodiscard]] GLuint GetID() const;
+   [[nodiscard]] auto Get() const noexcept -> MK::Render::Handle
+   {
+      return m_Handle.Get();
+   }
 
 private:
    [[nodiscard]] static constexpr
@@ -41,31 +46,19 @@ private:
    }
 
 private:
-   GLuint m_iID = 0;
+   MK::Render::BufferHandle m_Handle;
 };
 
 template<EBufferType BufferType, typename TDataType>
 void Buffer<BufferType, TDataType>::Bind()
 {
-   GLCHECK( glBindBuffer( GetBufferTarget(), m_iID ) );
+   GLCHECK( glBindBuffer( GetBufferTarget(), this->Get() ) );
 }
 
 template<EBufferType BufferType, typename TDataType>
 void Buffer<BufferType, TDataType>::Unbind()
 {
    GLCHECK( glBindBuffer( GetBufferTarget(), 0 ) );
-}
-
-template<EBufferType BufferType, typename TDataType>
-void Buffer<BufferType, TDataType>::Delete()
-{
-   GLCHECK( glDeleteBuffers( 1, &m_iID ) );
-}
-
-template<EBufferType BufferType, typename TDataType>
-GLuint Buffer<BufferType, TDataType>::GetID() const
-{
-   return m_iID;
 }
 
 using VertexBuffer = Buffer<EBufferType::VERTEX, Vertex>;

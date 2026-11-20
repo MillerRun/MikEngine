@@ -64,9 +64,13 @@ namespace MK::Render
       void DeleteProgram( const Handle a_Handle ) noexcept;
       void DeleteShader( const Handle a_Handle ) noexcept;
       void DeleteTexture( const Handle a_Handle ) noexcept;
+      void DeleteBuffer( const Handle a_Handle ) noexcept;
+      void DeleteVAO( const Handle a_Handle ) noexcept;
    }
    
    using ProgramHandle = Resource<&Helper::DeleteProgram>;
    using ShaderHandle = Resource<&Helper::DeleteShader>;
    using TextureHandle = Resource<&Helper::DeleteTexture>;
+   using BufferHandle = Resource<&Helper::DeleteBuffer>;
+   using VAOHandle = Resource<&Helper::DeleteVAO>;
 }
