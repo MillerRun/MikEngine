@@ -6,12 +6,17 @@ namespace MK::Render
    {
       void DeleteProgram( const Handle a_Handle ) noexcept
       {
-         glDeleteProgram( a_Handle );
+         GLCHECK( glDeleteProgram( a_Handle ) );
       }
 
       void DeleteShader( const Handle a_Handle ) noexcept
       {
-         glDeleteShader( a_Handle );
+         GLCHECK( glDeleteShader( a_Handle ) );
+      }
+
+      void DeleteTexture( const Handle a_Handle ) noexcept
+      {
+         GLCHECK( glDeleteTextures( 1, &a_Handle ) );
       }
    }
 }

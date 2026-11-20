@@ -68,24 +68,28 @@ namespace MK
 
       Model mdl( "bunny/", "scene.gltf" );
 
-      const std::array aTextures =
-      {
-         Texture( "planks.png", Texture::EType::DIFFUSE, 0, GL_RGBA, GL_UNSIGNED_BYTE ),
-         Texture( "planksSpec.png", Texture::EType::SPECULAR, 1, GL_RED, GL_UNSIGNED_BYTE )
-      };
+      std::vector<MK::Render::Texture> aTextures;
+      aTextures.reserve( 2 );
+      aTextures.emplace_back( "planks.png", MK::Render::Texture::EType::DIFFUSE, 0, GL_RGBA, GL_UNSIGNED_BYTE );
+      aTextures.emplace_back( "planksSpec.png", MK::Render::Texture::EType::SPECULAR, 1, GL_RED, GL_UNSIGNED_BYTE );
 
+      std::vector<MK::Render::Texture> aTextures2;
+      aTextures2.reserve( 2 );
+      aTextures2.emplace_back( "planks.png", MK::Render::Texture::EType::DIFFUSE, 0, GL_RGBA, GL_UNSIGNED_BYTE );
+      aTextures2.emplace_back( "planksSpec.png", MK::Render::Texture::EType::SPECULAR, 1, GL_RED, GL_UNSIGNED_BYTE );
+      
       MK::Render::Shader shader{ "default" };
       Mesh floorMesh{
-         std::vector<Vertex>( aVerticies.cbegin(), aVerticies.cend() )
+           std::vector<Vertex>( aVerticies.cbegin(), aVerticies.cend() )
          , std::vector<GLuint>( aIndicies.cbegin(), aIndicies.cend() )
-         , std::vector<Texture>( aTextures.cbegin(), aTextures.cend() )
+         , std::move( aTextures )
       };
 
       MK::Render::Shader lightShader{ "light" };
       Mesh lightMesh{
-         std::vector<Vertex>( aLightVerticies.cbegin(), aLightVerticies.cend() )
+           std::vector<Vertex>( aLightVerticies.cbegin(), aLightVerticies.cend() )
          , std::vector<GLuint>( aLightIndicies.cbegin(), aLightIndicies.cend() )
-         , std::vector<Texture>( aTextures.cbegin(), aTextures.cend() )
+         , std::move( aTextures2 )
       };
 
       glm::vec4 v4LightColor( 1.f, 1.0f, 1.0f, 0.f );
