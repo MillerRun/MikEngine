@@ -2,6 +2,7 @@
 
 #include "Resource.hpp"
 #include "Utils/Math.hpp"
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -15,6 +16,7 @@ namespace MK::Render
          GLint iLocation = -1;
          GLenum eType{};
          GLint iCount = 0;
+         GLint iTextureUnit = -1; // samplers only: first unit assigned at link time (arrays take iCount consecutive units)
       };
 
    public:
@@ -22,6 +24,11 @@ namespace MK::Render
 
       [[nodiscard]] auto Get() const noexcept -> Handle;
       void Activate() const;
+
+      /// Texture unit assigned to a sampler uniform once at link time.
+      /// Bind the texture to this unit; no need to set the sampler uniform yourself.
+      /// Returns std::nullopt if the sampler doesn't exist (or was optimized out).
+      [[nodiscard]] auto GetTextureUnit( const std::string_view a_sSamplerName ) const noexcept -> std::optional<GLuint>;
 
       void SetUniform( const std::string_view a_sUniformName, const glm::mat3 &a_m3Value ) const noexcept;
       void SetUniform( const std::string_view a_sUniformName, const glm::mat4 &a_m4Value ) const noexcept;

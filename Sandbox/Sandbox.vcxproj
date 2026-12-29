@@ -89,7 +89,6 @@
     <ClCompile />
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\Lib\stb\include\stb\stb_impl.cpp" />
     <ClCompile Include="Source\Application.cpp" />
     <ClCompile Include="Source\Events\EventBus.cpp" />
     <ClCompile Include="Source\Events\IEventable.cpp" />
@@ -101,6 +100,7 @@
     <ClCompile Include="Source\Render\Resource.cpp" />
     <ClCompile Include="Source\Render\Shader.cpp" />
     <ClCompile Include="Source\Render\Texture.cpp" />
+    <ClCompile Include="Source\Render\TextureCache.cpp" />
     <ClCompile Include="Source\Render\VAO.cpp" />
     <ClCompile Include="Source\Utils\File.cpp" />
     <ClCompile Include="Source\Window.cpp" />
@@ -128,6 +128,7 @@
     <ClInclude Include="Source\Render\Model.hpp" />
     <ClInclude Include="Source\Render\Shader.hpp" />
     <ClInclude Include="Source\Render\Texture.hpp" />
+    <ClInclude Include="Source\Render\TextureCache.hpp" />
     <ClInclude Include="Source\Render\VAO.hpp" />
     <ClInclude Include="Source\Render\Vertex.hpp" />
   </ItemGroup>

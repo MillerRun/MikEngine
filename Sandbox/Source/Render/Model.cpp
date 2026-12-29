@@ -312,9 +312,9 @@ namespace
          return aRetVec;
       } );
 
-      std::vector<MK::Render::Texture> aTextures = std::invoke( [&]
+      std::vector<TextureBinding> aTextures = std::invoke( [&]
       {
-         std::vector<MK::Render::Texture> aRetVec;
+         std::vector<TextureBinding> aRetVec;
          
          return aRetVec;
       } );

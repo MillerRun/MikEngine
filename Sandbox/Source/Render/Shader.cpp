@@ -4,9 +4,12 @@
 #include "Utils/Assert.hpp"
 #include "Utils/File.hpp"
 
-#include <string>
-#include <print>
+#include <algorithm>
 #include <format>
+#include <numeric>
+#include <print>
+#include <string>
+#include <vector>
 
 namespace
 {
@@ -16,14 +19,15 @@ namespace
 
    [[nodiscard]] auto CheckLinkStatus( const GLuint a_iID ) -> bool
    {
-      GLint bHasLinked = 1;
-      auto sInfoMessage = std::make_unique<char[]>( GL_INFO_LOG_LENGTH );
-
+      GLint bHasLinked = GL_FALSE;
       GLCHECK( glGetProgramiv( a_iID, GL_LINK_STATUS, &bHasLinked ) );
       if( bHasLinked == GL_FALSE )
       {
-         GLCHECK( glGetProgramInfoLog( a_iID, GL_INFO_LOG_LENGTH, nullptr, sInfoMessage.get() ) );
-         std::println( stderr, "{}", sInfoMessage.get() );
+         GLint iLogLength{};
+         GLCHECK( glGetProgramiv( a_iID, GL_INFO_LOG_LENGTH, &iLogLength ) );
+         std::string sInfoMessage( static_cast<std::size_t>( std::max( iLogLength, 1 ) ), '\0' );
+         GLCHECK( glGetProgramInfoLog( a_iID, iLogLength, nullptr, sInfoMessage.data() ) );
+         std::println( stderr, "{}", sInfoMessage.c_str() );
          DEBUGBREAK();
       }
       return bHasLinked == GL_TRUE;
@@ -31,17 +35,64 @@ namespace
 
    [[nodiscard]] auto CheckCompileStatus( const GLuint a_iID ) -> bool
    {
-      GLint bHasCompiled = 1;
-      auto sInfoMessage = std::make_unique<char[]>( GL_INFO_LOG_LENGTH );
-
+      GLint bHasCompiled = GL_FALSE;
       GLCHECK( glGetShaderiv( a_iID, GL_COMPILE_STATUS, &bHasCompiled ) );
       if( bHasCompiled == GL_FALSE )
       {
-         GLCHECK( glGetShaderInfoLog( a_iID, GL_INFO_LOG_LENGTH, nullptr, sInfoMessage.get() ) );
-         std::println( stderr, "{}", sInfoMessage.get() );
+         GLint iLogLength{};
+         GLCHECK( glGetShaderiv( a_iID, GL_INFO_LOG_LENGTH, &iLogLength ) );
+         std::string sInfoMessage( static_cast<std::size_t>( std::max( iLogLength, 1 ) ), '\0' );
+         GLCHECK( glGetShaderInfoLog( a_iID, iLogLength, nullptr, sInfoMessage.data() ) );
+         std::println( stderr, "{}", sInfoMessage.c_str() );
          DEBUGBREAK();
       }
       return bHasCompiled == GL_TRUE;
+   }
+
+   [[nodiscard]] constexpr bool IsSamplerType( const GLenum a_eType ) noexcept
+   {
+      switch( a_eType )
+      {
+      case GL_SAMPLER_1D:
+      case GL_SAMPLER_2D:
+      case GL_SAMPLER_3D:
+      case GL_SAMPLER_CUBE:
+      case GL_SAMPLER_1D_SHADOW:
+      case GL_SAMPLER_2D_SHADOW:
+      case GL_SAMPLER_1D_ARRAY:
+      case GL_SAMPLER_2D_ARRAY:
+      case GL_SAMPLER_1D_ARRAY_SHADOW:
+      case GL_SAMPLER_2D_ARRAY_SHADOW:
+      case GL_SAMPLER_2D_MULTISAMPLE:
+      case GL_SAMPLER_2D_MULTISAMPLE_ARRAY:
+      case GL_SAMPLER_CUBE_SHADOW:
+      case GL_SAMPLER_BUFFER:
+      case GL_SAMPLER_2D_RECT:
+      case GL_SAMPLER_2D_RECT_SHADOW:
+      case GL_INT_SAMPLER_1D:
+      case GL_INT_SAMPLER_2D:
+      case GL_INT_SAMPLER_3D:
+      case GL_INT_SAMPLER_CUBE:
+      case GL_INT_SAMPLER_1D_ARRAY:
+      case GL_INT_SAMPLER_2D_ARRAY:
+      case GL_INT_SAMPLER_2D_MULTISAMPLE:
+      case GL_INT_SAMPLER_2D_MULTISAMPLE_ARRAY:
+      case GL_INT_SAMPLER_BUFFER:
+      case GL_INT_SAMPLER_2D_RECT:
+      case GL_UNSIGNED_INT_SAMPLER_1D:
+      case GL_UNSIGNED_INT_SAMPLER_2D:
+      case GL_UNSIGNED_INT_SAMPLER_3D:
+      case GL_UNSIGNED_INT_SAMPLER_CUBE:
+      case GL_UNSIGNED_INT_SAMPLER_1D_ARRAY:
+      case GL_UNSIGNED_INT_SAMPLER_2D_ARRAY:
+      case GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE:
+      case GL_UNSIGNED_INT_SAMPLER_2D_MULTISAMPLE_ARRAY:
+      case GL_UNSIGNED_INT_SAMPLER_BUFFER:
+      case GL_UNSIGNED_INT_SAMPLER_2D_RECT:
+         return true;
+      default:
+         return false;
+      }
    }
 
    [[nodiscard]] auto MakeShader( const GLenum a_iShaderType, const std::string_view a_sSourceCode ) -> MK::Render::ShaderHandle
@@ -161,12 +212,28 @@ namespace MK::Render
       return m_Program.Get();
    }
 
+   auto Shader::GetTextureUnit( const std::string_view a_sSamplerName ) const noexcept -> std::optional<GLuint>
+   {
+      const auto it = m_mUniformCache.find( a_sSamplerName );
+      if( it == m_mUniformCache.cend() or it->second.iTextureUnit < 0 )
+         return std::nullopt;
+      return static_cast<GLuint>( it->second.iTextureUnit );
+   }
+
    void Shader::CacheUniforms()
    {
-      GLint iAmount{}, iMaxNameLength{};
+      GLint iAmount{}, iMaxNameLength{}, iMaxTextureUnits{};
       GLCHECK( glGetProgramiv( this->Get(), GL_ACTIVE_UNIFORMS, &iAmount ) );
       GLCHECK( glGetProgramiv( this->Get(), GL_ACTIVE_UNIFORM_MAX_LENGTH, &iMaxNameLength ) );
+      GLCHECK( glGetIntegerv( GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &iMaxTextureUnits ) );
 
+      // GL 3.3 has no glProgramUniform*, so the program must be bound to set sampler units.
+      // Restore whatever program was bound before.
+      GLint iPrevProgram{};
+      GLCHECK( glGetIntegerv( GL_CURRENT_PROGRAM, &iPrevProgram ) );
+      GLCHECK( glUseProgram( this->Get() ) );
+
+      GLint iNextTextureUnit = 0;
       std::string sBuffer( iMaxNameLength, '\0' );
       for( GLuint i = 0; i < static_cast<GLuint>( iAmount ); ++i )
       {
@@ -184,8 +251,25 @@ namespace MK::Render
          if( sName.ends_with( "[0]" ) ) // arrays have postfixes
             sName.resize( sName.size() - 3 );
 
-         m_mUniformCache.emplace( std::move( sName ), UniformInfo{ .iLocation = iLocation, .eType = eType, .iCount = iSize } );
+         UniformInfo info{ .iLocation = iLocation, .eType = eType, .iCount = iSize };
+
+         // give each sampler its own fixed unit(s), so materials only need to bind textures
+         if( IsSamplerType( eType ) )
+         {
+            MKASSERT( iNextTextureUnit + iSize <= iMaxTextureUnits, "Shader uses more samplers than available texture units ({})", iMaxTextureUnits );
+
+            std::vector<GLint> aUnits( static_cast<std::size_t>( iSize ) );
+            std::iota( aUnits.begin(), aUnits.end(), iNextTextureUnit );
+            GLCHECK( glUniform1iv( iLocation, iSize, aUnits.data() ) );
+
+            info.iTextureUnit = iNextTextureUnit;
+            iNextTextureUnit += iSize;
+         }
+
+         m_mUniformCache.emplace( std::move( sName ), info );
       }
+
+      GLCHECK( glUseProgram( static_cast<GLuint>( iPrevProgram ) ) );
    }
 
    auto Shader::GetUniformLocation( const std::string_view a_sUniformName, const GLenum a_eType ) const noexcept -> GLint

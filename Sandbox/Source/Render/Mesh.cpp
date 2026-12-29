@@ -1,11 +1,9 @@
 #include "Mesh.hpp"
 
-#include <string>
-
 #include "Shader.hpp"
 #include "Camera.hpp"
 
-Mesh::Mesh( std::vector<Vertex> a_aVertices, std::vector<GLuint> a_aIndices, std::vector<MK::Render::Texture> a_aTextures )
+Mesh::Mesh( std::vector<Vertex> a_aVertices, std::vector<GLuint> a_aIndices, std::vector<TextureBinding> a_aTextures )
    : m_aVertices( std::move( a_aVertices ) )
    , m_aIndices( std::move( a_aIndices ) )
    , m_aTextures( std::move( a_aTextures ) )
@@ -30,20 +28,13 @@ void Mesh::Draw( MK::Render::Shader &a_Shader, MK::Camera &a_Camera )
    a_Shader.Activate();
    m_VAO.Bind();
 
-   std::uint32_t iDiffuseAmount = 0, iSpecularAmount = 0;
-   for( auto i = 0uz; i < m_aTextures.size(); ++i )
+   // sampler -> unit mapping is fixed by the shader at link time, we only bind textures
+   for( const TextureBinding &binding : m_aTextures )
    {
-      const std::string sUniformName = std::invoke( [&]
+      if( const auto iUnit = a_Shader.GetTextureUnit( binding.sSamplerName ); iUnit and binding.pTexture )
       {
-         switch( [[maybe_unused]] const MK::Render::Texture::EType eType = m_aTextures[i].GetType() )
-         {
-         case MK::Render::Texture::EType::DIFFUSE: return "u_TexDiffuse" + std::to_string( iDiffuseAmount++ );
-         case MK::Render::Texture::EType::SPECULAR: return "u_TexSpecular" + std::to_string( iSpecularAmount++ );
-         }
-         throw std::logic_error( "Unhandled texture type" );
-      } );
-      m_aTextures[i].TextureUnit( a_Shader, sUniformName.c_str(), static_cast<GLuint>( i ) );
-      m_aTextures[i].Bind();
+         binding.pTexture->Bind( *iUnit );
+      }
    }
    a_Shader.SetUniform( "u_v3CameraPosition", a_Camera.GetPosition() );
    a_Camera.Matrix( a_Shader, "u_m4Camera" );

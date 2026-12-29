@@ -68,28 +68,23 @@ namespace MK
 
       Model mdl( "bunny/", "scene.gltf" );
 
-      std::vector<MK::Render::Texture> aTextures;
-      aTextures.reserve( 2 );
-      aTextures.emplace_back( "planks.png", MK::Render::Texture::EType::DIFFUSE, 0, GL_RGBA, GL_UNSIGNED_BYTE );
-      aTextures.emplace_back( "planksSpec.png", MK::Render::Texture::EType::SPECULAR, 1, GL_RED, GL_UNSIGNED_BYTE );
+      // TODO: make planks.png bSRGB = true together with enabling GL_FRAMEBUFFER_SRGB
+      std::vector<TextureBinding> aFloorTextures{
+         { "u_TexDiffuse0", m_TextureCache.Load( "planks.png" ) },
+         { "u_TexSpecular0", m_TextureCache.Load( "planksSpec.png" ) },
+      };
 
-      std::vector<MK::Render::Texture> aTextures2;
-      aTextures2.reserve( 2 );
-      aTextures2.emplace_back( "planks.png", MK::Render::Texture::EType::DIFFUSE, 0, GL_RGBA, GL_UNSIGNED_BYTE );
-      aTextures2.emplace_back( "planksSpec.png", MK::Render::Texture::EType::SPECULAR, 1, GL_RED, GL_UNSIGNED_BYTE );
-      
       MK::Render::Shader shader{ "default" };
       Mesh floorMesh{
            std::vector<Vertex>( aVerticies.cbegin(), aVerticies.cend() )
          , std::vector<GLuint>( aIndicies.cbegin(), aIndicies.cend() )
-         , std::move( aTextures )
+         , std::move( aFloorTextures )
       };
 
       MK::Render::Shader lightShader{ "light" };
       Mesh lightMesh{
            std::vector<Vertex>( aLightVerticies.cbegin(), aLightVerticies.cend() )
          , std::vector<GLuint>( aLightIndicies.cbegin(), aLightIndicies.cend() )
-         , std::move( aTextures2 )
       };
 
       glm::vec4 v4LightColor( 1.f, 1.0f, 1.0f, 0.f );
@@ -139,5 +134,10 @@ namespace MK
    auto Application::GetWindow() const noexcept -> const Window &
    {
       return m_hWindow;
+   }
+
+   auto Application::GetTextureCache() noexcept -> Render::TextureCache &
+   {
+      return m_TextureCache;
    }
 }

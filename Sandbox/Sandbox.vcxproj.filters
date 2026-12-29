@@ -22,9 +22,6 @@
     <ClCompile Include="Source\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\Lib\stb\include\stb\stb_impl.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Render\Camera.cpp">
       <Filter>Source Files\Render</Filter>
     </ClCompile>
@@ -38,6 +35,9 @@
       <Filter>Source Files\Render</Filter>
     </ClCompile>
     <ClCompile Include="Source\Render\Texture.cpp">
+      <Filter>Source Files\Render</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Render\TextureCache.cpp">
       <Filter>Source Files\Render</Filter>
     </ClCompile>
     <ClCompile Include="Source\Render\VAO.cpp">
@@ -85,6 +85,9 @@
       <Filter>Source Files\Render</Filter>
     </ClInclude>
     <ClInclude Include="Source\Render\Texture.hpp">
+      <Filter>Source Files\Render</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Render\TextureCache.hpp">
       <Filter>Source Files\Render</Filter>
     </ClInclude>
     <ClInclude Include="Source\Render\VAO.hpp">
