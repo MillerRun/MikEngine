@@ -66,7 +66,7 @@ namespace MK
          4u, 6u, 7u,
       };
 
-      Model mdl( "bunny/", "scene.gltf" );
+      MK::Render::Model mdl( "bunny/", "scene.gltf" );
 
       // TODO: make planks.png bSRGB = true together with enabling GL_FRAMEBUFFER_SRGB
       std::vector<TextureBinding> aFloorTextures{
@@ -117,7 +117,12 @@ namespace MK
          GLCHECK( glClearColor( 0.07f, 0.13f, 0.17f, 1.f ) );
          GLCHECK( glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT ) );
 
+         shader.Activate();
+         shader.SetUniform( "u_m4Model", m4PyramidModel );
          floorMesh.Draw( shader, m_hCamera );
+
+         mdl.Draw( shader, m_hCamera );
+
          lightMesh.Draw( lightShader, m_hCamera );
 
          m_hWindow.SwapBuffers();

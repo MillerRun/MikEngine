@@ -2,6 +2,8 @@
 
 #include "Utils/Assert.hpp"
 #include "Utils/File.hpp"
+#include "Shader.hpp"
+#include "Application.hpp"
 
 #include <json/json.hpp>
 #include <optional>
@@ -10,6 +12,8 @@ using json = nlohmann::json;
 
 namespace
 {
+   using namespace MK::Render;
+
    [[nodiscard]] void ReadNode( const std::int32_t a_iNodeIndex
       , const json &a_jNodesRoot
       , std::vector<SceneObjectInfo> &a_aOutData
@@ -103,10 +107,10 @@ namespace
          const json &jRotation = jNode["rotation"];
          const float aRawRotation[4] =
          {
-            jRotation[3],
             jRotation[0],
             jRotation[1],
             jRotation[2],
+            jRotation[3],
          };
          return glm::make_quat( aRawRotation );
       } );
@@ -210,7 +214,7 @@ namespace
          return {};
       }
 
-      const std::size_t iBufferViewOffset = a_jRoot["bufferViews"][iBufferViewIndex]["byteOffset"];
+      const std::size_t iBufferViewOffset = a_jRoot["bufferViews"][iBufferViewIndex].value( "byteOffset", 0 );
 
       std::vector<float> aRetVec;
 
@@ -307,19 +311,44 @@ namespace
 
       std::vector<GLuint> aIndices = std::invoke( [&]
       {
-         std::vector<GLuint> aRetVec;
-         
-         return aRetVec;
+         const json &jAcc = a_jRoot["accessors"][indices.total];
+         const json &jView = a_jRoot["bufferViews"][jAcc["bufferView"].get<std::size_t>()];
+         const std::size_t iOffset = jView.value( "byteOffset", 0 ) + jAcc.value( "byteOffset", 0 );
+         const std::size_t iCount = jAcc["count"];
+
+         const auto Read = [&]<typename T>( T )
+         {
+            std::vector<GLuint> aRet( iCount );
+            for( auto i = 0uz; i < iCount; ++i )
+            {
+               T value{};
+               std::memcpy( std::addressof( value ), a_aBytes.data() + iOffset + i * sizeof( T ), sizeof( T ) );
+               aRet[i] = value;
+            }
+            return aRet;
+         };
+
+         switch( const auto iType = jAcc["componentType"].get<int>() )
+         {
+         case GL_UNSIGNED_BYTE: return Read( GLubyte{} );
+         case GL_UNSIGNED_SHORT: return Read( GLushort{} );
+         case GL_UNSIGNED_INT: return Read( GLuint{} );
+         default:
+            MKASSERT( false, "Unrecognized component type: {}", iType );
+         }
+         return std::vector<GLuint>{};
       } );
 
       std::vector<TextureBinding> aTextures = std::invoke( [&]
       {
-         std::vector<TextureBinding> aRetVec;
-         
-         return aRetVec;
+         std::vector<TextureBinding> aTextures{
+            { "u_TexDiffuse0", ENGINE->GetTextureCache().Load( "planks.png" ) },
+            { "u_TexSpecular0", ENGINE->GetTextureCache().Load( "planksSpec.png" ) },
+         };
+         return aTextures;
       } );
 
-      return {};
+      return Mesh{ std::move( aVertices ), std::move( aIndices ), std::move( aTextures ) };
    }
 }
 
@@ -356,24 +385,19 @@ Model::Model( const std::string_view a_sFilePath, const std::string_view a_sFile
    // read meshes for each scene object
    const auto aBinData = ReadBinData( jRoot, a_sFilePath );
 
-   for( const SceneObjectInfo &info : m_aSceneObjectsInfo )
-   {
-      if( const std::int32_t iMeshReferenceIndex = info.iMeshIndex; iMeshReferenceIndex >= 0 )
-      {
-         if( auto mesh = ReadMesh( iMeshReferenceIndex, jRoot, aBinData ); mesh.has_value() )
-         {
-            
-         }
-         // create mesh
-
-         // write id down in m_aMeshes
-
-         // give its array index to info.iMeshIndex
-      }
-   }
+   for( auto i = 0uz; i < jRoot["meshes"].size(); ++i )
+      if( auto mesh = ReadMesh( i, jRoot, aBinData ) )
+         m_aMeshes.push_back( std::move( *mesh ) );
 }
 
-void Model::Draw( [[maybe_unused]] Shader &a_Shader, [[maybe_unused]] Camera &a_Camera )
+void Model::Draw( Shader &a_Shader, Camera &a_Camera )
 {
-   
+   for( const auto &sceneObject : m_aSceneObjectsInfo )
+   {
+      if( sceneObject.iMeshIndex < 0 ) continue;
+
+      a_Shader.Activate();
+      a_Shader.SetUniform( "u_m4Model", sceneObject.m4WorldTransform );
+      m_aMeshes[sceneObject.iMeshIndex].Draw( a_Shader, a_Camera );
+   }
 }
